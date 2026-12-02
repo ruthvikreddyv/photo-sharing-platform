@@ -32,15 +32,21 @@ export function MemberEvent() {
     if (!files || files.length === 0) return;
     setError(null);
     setUploading(true);
-    const formData = new FormData();
-    Array.from(files).forEach((f) => formData.append("photos", f));
+    const selected = Array.from(files);
     try {
-      await api.upload(`/api/events/${eventId}/photos`, formData);
-      await load();
+      if (import.meta.env.PROD && selected.some(file => file.size > 4 * 1024 * 1024)) {
+        throw new ApiError("Choose photos of 4 MB or less.", 413);
+      }
+      for (const file of selected) {
+        const formData = new FormData();
+        formData.append("photos", file);
+        await api.upload(`/api/events/${eventId}/photos`, formData);
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Upload failed. Please try again.");
     } finally {
       setUploading(false);
+      await load();
       if (fileInput.current) fileInput.current.value = "";
     }
   }

@@ -1,3 +1,4 @@
+import { storage } from "../lib/storage";
 import { Router } from "express";
 import { nanoid } from "nanoid";
 import { prisma } from "../lib/prisma";
@@ -116,10 +117,10 @@ publicGalleryRouter.post("/:slug/access", async (req, res) => {
   res.json({
     eventName: gallery.event.name,
     publishedAt: gallery.publishedAt,
-    photos: gallery.photos.map((gp: (typeof gallery.photos)[number]) => ({
+    photos: await Promise.all(gallery.photos.map(async gp => ({
       id: gp.photo.id,
-      url: gp.photo.storageLocation,
+      url: await storage.resolveUrl(gp.photo.storageKey),
       filename: gp.photo.filename,
-    })),
+    }))),
   });
 });

@@ -5,3 +5,6 @@ dist
 *.db-journal
 uploads/*
 !uploads/.gitkeep
+
+public/
+prisma/production.prisma

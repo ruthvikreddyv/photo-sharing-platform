@@ -1,27 +1,17 @@
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import fs from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
 
-/**
- * Storage abstraction so the rest of the app never cares whether a file
- * physically lives on local disk or in an S3-compatible bucket. Only the
- * metadata (key + resolvable URL) is ever written to the database — the
- * binary itself always lives in this layer, matching the brief's
- * requirement to keep image bytes out of the database.
- *
- * Swapping to real object storage in production means implementing this
- * same interface with the AWS SDK (S3Client.putObject / getSignedUrl) and
- * switching STORAGE_DRIVER=s3 in the environment. No route or controller
- * code needs to change.
- */
 export interface StoredFile {
   key: string;
   location: string;
 }
 
 export interface StorageDriver {
-  save(eventId: string, originalName: string, buffer: Buffer): Promise<StoredFile>;
-  resolveUrl(key: string): string;
+  save(eventId: string, originalName: string, buffer: Buffer, mimeType: string): Promise<StoredFile>;
+  resolveUrl(key: string): string | Promise<string>;
 }
 
 const UPLOAD_ROOT = path.join(__dirname, "..", "..", "uploads");
@@ -50,22 +40,50 @@ class LocalStorageDriver implements StorageDriver {
   }
 }
 
-// Placeholder that documents the shape a real S3 driver would take.
-// Left unimplemented on purpose: wiring real AWS credentials is outside
-// the scope of this take-home, but the seam is here for production use.
-class S3StorageDriverStub implements StorageDriver {
-  async save(): Promise<StoredFile> {
-    throw new Error(
-      "STORAGE_DRIVER=s3 is not wired up in this build. Implement using " +
-        "@aws-sdk/client-s3 (PutObjectCommand) here, keeping the same interface."
-    );
+class S3StorageDriver implements StorageDriver {
+  private client = new S3Client({
+    region: process.env.AWS_REGION,
+    endpoint: process.env.S3_ENDPOINT,
+    forcePathStyle: Boolean(process.env.S3_ENDPOINT),
+  });
+
+  async save(eventId: string, _name: string, buffer: Buffer, mimeType: string): Promise<StoredFile> {
+    const key = eventId + "/" + nanoid();
+    await this.client.send(new PutObjectCommand({
+      Bucket: process.env.AWS_S3_BUCKET, Key: key, Body: buffer, ContentType: mimeType,
+    }));
+    return { key, location: key };
   }
-  resolveUrl(key: string): string {
-    const bucket = process.env.AWS_S3_BUCKET;
-    const region = process.env.AWS_REGION;
-    return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+
+  resolveUrl(key: string) {
+    return getSignedUrl(this.client, new GetObjectCommand({
+      Bucket: process.env.AWS_S3_BUCKET, Key: key,
+    }), { expiresIn: 900 });
   }
 }
 
-export const storage: StorageDriver =
-  process.env.STORAGE_DRIVER === "s3" ? new S3StorageDriverStub() : new LocalStorageDriver();
+class SupabaseStorageDriver implements StorageDriver {
+  private async request(key: string, init: RequestInit = {}) {
+    const url = new URL(process.env.PHOTO_STORAGE_URL!);
+    url.searchParams.set("key", key);
+    const response = await fetch(url, {
+      ...init,
+      headers: { ...init.headers, Authorization: "Bearer " + process.env.PHOTO_STORAGE_TOKEN },
+    });
+    if (!response.ok) throw new Error("Photo storage request failed");
+    return response;
+  }
+  async save(eventId: string, _name: string, buffer: Buffer, mimeType: string): Promise<StoredFile> {
+    const key = eventId + "/" + nanoid();
+    await this.request(key, { method: "PUT", headers: { "Content-Type": mimeType }, body: new Uint8Array(buffer) });
+    return { key, location: key };
+  }
+  async resolveUrl(key: string): Promise<string> {
+    const response = await this.request(key);
+    return (await response.json() as { url: string }).url;
+  }
+}
+
+export const storage: StorageDriver = process.env.PHOTO_STORAGE_URL
+  ? new SupabaseStorageDriver()
+  : process.env.VERCEL || process.env.STORAGE_DRIVER === "s3" ? new S3StorageDriver() : new LocalStorageDriver();

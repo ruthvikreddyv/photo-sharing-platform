@@ -6,6 +6,8 @@ photography/event team collaboratively uploads photos, a Lead/Admin curates
 and publishes a PIN-protected gallery, and a customer views it with just a
 link and a PIN — no account needed.
 
+[Open Contact Sheet on Vercel](https://photo-sharing-platform-five.vercel.app)
+
 ## 1. Project overview
 - **Backend:** Node.js, Express, TypeScript, Prisma ORM, JWT auth.
 - **Frontend:** React (Vite, TypeScript), React Router, plain CSS (no UI
@@ -13,8 +15,7 @@ link and a PIN — no account needed.
 - **Database:** SQLite by default (zero setup, file-based) — schema is
   written to be portable to PostgreSQL with a one-line change.
 - **Photo storage:** an abstraction layer (`backend/src/lib/storage.ts`)
-  that saves to local disk today and is written so an S3/GCS/Azure Blob
-  driver can be dropped in without touching any route code. Only photo
+  with local disk and private S3-compatible drivers. Only photo
   *metadata* is ever stored in the database, never binary image data.
 
 ## 2. System architecture
@@ -62,7 +63,7 @@ See `backend/prisma/schema.prisma` for the full source of truth.
 
 ## 3. Local setup
 
-Requires Node.js 18+.
+Use Node.js 22.
 
 ### Backend
 
@@ -102,15 +103,6 @@ one Admin being blocked from managing another Admin's event, publishing a
 gallery, rejecting the wrong PIN, accepting the correct PIN, and confirming
 photos left out of publishing never appear via the public endpoint.
 
-> **A note on this build's own testing:** I wrote and reviewed this code
-> carefully and it type-checks cleanly end to end, but I built it inside a
-> sandboxed environment that could not reach `binaries.prisma.sh` (the host
-> Prisma's CLI downloads its query engine from), so I could not execute
-> `prisma generate` or run the test suite myself before handing this over.
-> On a normal machine with internet access, the setup steps above should
-> work exactly as written — please run `npm test` yourself once you have
-> the project locally, and let me know if anything doesn't check out.
-
 ## 4. Environment variables
 
 **Backend (`backend/.env`)** — see `.env.example` for the full list:
@@ -119,25 +111,29 @@ photos left out of publishing never appear via the public endpoint.
 
 **Frontend (`frontend/.env`)**: `VITE_API_URL` — the backend's base URL.
 
-## 5. Deployment steps (suggested)
+## 5. Vercel deployment
 
-This repo isn't pre-wired to a specific host — pick whichever you're
-comfortable with. A simple, free-tier-friendly path:
+Use `backend` as the project root and enable access to files outside that directory.
+The build compiles the React app from `frontend` and serves Express at the same origin.
+Use Node 22. Configure `DATABASE_URL` for a dedicated PostgreSQL schema and set a strong
+`JWT_SECRET`. For private uploads, configure `AWS_REGION`, `AWS_S3_BUCKET`,
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Set `S3_ENDPOINT` for compatible
+providers. The gallery and event listing issue 15-minute signed image URLs.
+The hosted uploader sends one photo per request with a 4 MiB limit per photo.
 
-1. **Database:** provision a small Postgres instance (Neon, Supabase, or
-   Railway all have free tiers). Change `datasource db { provider =
-   "postgresql" }` in `schema.prisma`, set `DATABASE_URL` accordingly, and
-   run `npx prisma migrate deploy`.
-2. **Photo storage:** create an S3 bucket (or GCS/Azure equivalent),
-   implement `S3StorageDriverStub` in `backend/src/lib/storage.ts` using
-   `@aws-sdk/client-s3`, and set `STORAGE_DRIVER=s3` plus the `AWS_*`
-   variables. (Left as a stub in this submission — see Known Limitations.)
-3. **Backend:** deploy `backend/` to Render, Railway, or Fly.io as a Node
-   web service (`npm run build && npm start`).
-4. **Frontend:** deploy `frontend/` to Vercel or Netlify as a static Vite
-   build (`npm run build`, publish `dist/`), with `VITE_API_URL` set to
-   the deployed backend's URL.
-5. Update `CORS_ORIGIN` on the backend to the deployed frontend's origin.
+The hosted deployment uses a dedicated Supabase project. Its private `event-photos`
+bucket is accessed through the `photo-storage` Edge Function. The server uses
+`PHOTO_STORAGE_URL` and `PHOTO_STORAGE_TOKEN` for this driver. For a new installation,
+generate a random token, put its SHA-256 fingerprint in the Edge Function, deploy the
+function with its built-in bearer-token check, and POST to it once with the token to
+initialize the bucket. Keep the token only in Vercel server environment variables.
+
+Initialize a fresh, empty production schema once from `backend` with its database URL set:
+
+```sh
+sed 's/provider = "sqlite"/provider = "postgresql"/' prisma/schema.prisma > prisma/production.prisma
+npx prisma db push --schema prisma/production.prisma
+```
 
 ## 6. Demo credentials (after running `npm run seed`)
 
@@ -147,21 +143,12 @@ comfortable with. A simple, free-tier-friendly path:
 
 ## 7. Known limitations
 
-- **S3 storage is a documented stub, not wired up.** Photos are fully
-  functional via local disk storage (correctly abstracted behind an
-  interface), but implementing the real AWS SDK calls was left out to
-  keep the take-home scoped — see `backend/src/lib/storage.ts` for exactly
-  where that plugs in.
 - **No image resizing/thumbnails, pagination, or CDN** — listed as
   optional/bonus items in the brief and intentionally deprioritized in
   favor of the core workflow being solid.
 - **Gallery PINs are per-event, not per-viewer**, and there's no
   expiration or rate-limiting on PIN attempts yet — worth adding before
   any real production use.
-- **Prisma CLI could not be exercised in the authoring sandbox** (see
-  the testing note above) — please run the setup + test steps yourself
-  on first checkout.
-
 ## 8. Explaining scenario handling
 
 | Scenario from the brief | How it's handled |

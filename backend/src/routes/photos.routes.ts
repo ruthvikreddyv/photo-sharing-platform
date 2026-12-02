@@ -37,7 +37,7 @@ photosRouter.post(
     try {
       const created = await Promise.all(
         files.map(async (file) => {
-          const stored = await storage.save(eventId, file.originalname, file.buffer);
+          const stored = await storage.save(eventId, file.originalname, file.buffer, file.mimetype);
           return prisma.photo.create({
             data: {
               eventId,
@@ -72,7 +72,9 @@ photosRouter.get("/events/:eventId/photos", async (req, res) => {
       : { eventId, uploadedById: req.user!.userId }, // Members only see their own uploads
     orderBy: { createdAt: "desc" },
   });
-  res.json({ photos });
+  res.json({ photos: await Promise.all(photos.map(async photo => ({
+    ...photo, storageLocation: await storage.resolveUrl(photo.storageKey),
+  }))) });
 });
 
 // Toggle a photo's "selected for gallery" flag (Admin/owner only)

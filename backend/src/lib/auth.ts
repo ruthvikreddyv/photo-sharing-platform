@@ -1,5 +1,10 @@
+import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET is required in production");
+}
 
 const JWT_SECRET = process.env.JWT_SECRET || "insecure-dev-secret";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "12h";
@@ -27,5 +32,5 @@ export function verifyToken(token: string): TokenPayload {
 
 /** Generates a 6-digit numeric PIN, e.g. "482917". */
 export function generatePin(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }

@@ -1,3 +1,4 @@
+import "express-async-errors";
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -18,16 +19,23 @@ export function createApp() {
 
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
+  app.use("/api", (_req, res, next) => {
+    if (process.env.VERCEL && !process.env.DATABASE_URL) {
+      return res.status(503).json({ error: "The gallery database is awaiting configuration." });
+    }
+    next();
+  });
   app.use("/api/auth", authRouter);
   app.use("/api/events", eventsRouter);
+  app.use("/api/public/gallery", publicGalleryRouter);
   app.use("/api", photosRouter);
   app.use("/api", galleryRouter);
-  app.use("/api/public/gallery", publicGalleryRouter);
+
 
   // Central error handler — catches multer errors (bad file type, too large)
   // and anything else that slipped past a route's own try/catch.
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    if (err?.message) {
+    if (err?.name === "MulterError" || err?.message === "Only image files are allowed") {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: "Something went wrong" });
