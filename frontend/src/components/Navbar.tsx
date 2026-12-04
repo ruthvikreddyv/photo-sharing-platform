@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Brand } from "./Brand";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export function Navbar() {
@@ -11,11 +12,7 @@ export function Navbar() {
         className="shell"
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 68 }}
       >
-        <Link to="/" style={{ textDecoration: "none", color: "var(--text)" }}>
-          <span style={{ fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 600 }}>
-            Contact Sheet
-          </span>
-        </Link>
+        <Brand/>
         {user && (
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <span className="mono" style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>

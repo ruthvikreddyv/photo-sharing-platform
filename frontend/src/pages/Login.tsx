@@ -1,3 +1,4 @@
+import { Brand } from "../components/Brand";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -26,7 +27,7 @@ export function Login() {
   }
 
   return (
-    <div className="shell" style={{ maxWidth: 420, paddingTop: 90 }}>
+    <div className="form-card"><Brand/>
       <h1>Sign in</h1>
       <p>Leads and team members sign in here to manage events and photos.</p>
       {error && <div className="banner banner-error">{error}</div>}

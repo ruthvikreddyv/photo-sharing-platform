@@ -1,3 +1,4 @@
+import { Brand } from "../components/Brand";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -28,7 +29,7 @@ export function Register() {
   }
 
   return (
-    <div className="shell" style={{ maxWidth: 420, paddingTop: 90 }}>
+    <div className="form-card"><Brand/>
       <h1>Create an account</h1>
       <p>Choose Lead if you'll be organizing events, or Team if you'll be uploading photos.</p>
       {error && <div className="banner banner-error">{error}</div>}

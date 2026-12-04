@@ -1,3 +1,4 @@
+import { Brand } from "../components/Brand";
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
@@ -36,7 +37,7 @@ export function GalleryAccess() {
 
   if (notFound) {
     return (
-      <div className="shell" style={{ maxWidth: 480, paddingTop: 100, textAlign: "center" }}>
+      <div className="form-card"><Brand/>
         <h1>Gallery not found</h1>
         <p>This link may be mistyped or the gallery may no longer be available. Check the link you were sent.</p>
       </div>
@@ -54,7 +55,7 @@ export function GalleryAccess() {
   }
 
   return (
-    <div className="shell" style={{ maxWidth: 420, paddingTop: 100, textAlign: "center" }}>
+    <div className="form-card"><Brand/>
       <div
         className="mono"
         style={{ fontSize: "0.78rem", color: "var(--text-faint)", marginBottom: 8 }}
