@@ -19,19 +19,20 @@ export function PhotoGrid({
   onToggle?: (photo: GridPhoto) => void;
   emptyLabel?: string;
 }) {
-  const [index, setIndex] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const active = index === null ? null : photos[index];
+  const index = photos.findIndex((photo) => photo.id === activeId);
+  const active = photos[index];
   useEffect(() => {
     if (active && !dialog.current?.open) dialog.current?.showModal();
-    if (!active && dialog.current?.open) dialog.current.close();
-  }, [active]);
+    if (!active && activeId !== null) {
+      dialog.current?.close();
+      setActiveId(null);
+    }
+  }, [active, activeId]);
   function step(delta: number) {
-    setIndex((current) =>
-      current === null
-        ? null
-        : (current + delta + photos.length) % photos.length,
-    );
+    if (index < 0 || photos.length < 2) return;
+    setActiveId(photos[(index + delta + photos.length) % photos.length].id);
   }
   if (photos.length === 0) {
     return (
@@ -52,7 +53,7 @@ export function PhotoGrid({
   return (
     <>
       <div className="photo-grid">
-        {photos.map((photo, i) => (
+        {photos.map((photo) => (
           <figure key={photo.id}>
             <button
               className={
@@ -60,7 +61,7 @@ export function PhotoGrid({
               }
               aria-label={(onToggle ? "Select " : "View ") + photo.filename}
               aria-pressed={onToggle ? Boolean(photo.selected) : undefined}
-              onClick={() => (onToggle ? onToggle(photo) : setIndex(i))}
+              onClick={() => (onToggle ? onToggle(photo) : setActiveId(photo.id))}
             >
               <img
                 loading="lazy"
@@ -70,7 +71,7 @@ export function PhotoGrid({
               {!onToggle && <Maximize2 size={16} />}
             </button>
             <figcaption>
-              {onToggle && <button onClick={() => setIndex(i)}>Preview</button>}{" "}
+              {onToggle && <button onClick={() => setActiveId(photo.id)}>Preview</button>}{" "}
               {photo.filename}
             </figcaption>
           </figure>
@@ -80,7 +81,7 @@ export function PhotoGrid({
         ref={dialog}
         className="lightbox"
         aria-label="Photo viewer"
-        onClose={() => setIndex(null)}
+        onClose={() => setActiveId(null)}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") step(1);
           if (e.key === "ArrowLeft") step(-1);
@@ -106,16 +107,18 @@ export function PhotoGrid({
               <button
                 className="round"
                 aria-label="Previous photo"
+                disabled={photos.length < 2}
                 onClick={() => step(-1)}
               >
                 <ChevronLeft size={16} />
               </button>
               <span>
-                {(index ?? 0) + 1} / {photos.length}
+                {index + 1} / {photos.length}
               </span>
               <button
                 className="round"
                 aria-label="Next photo"
+                disabled={photos.length < 2}
                 onClick={() => step(1)}
               >
                 <ChevronRight size={16} />
