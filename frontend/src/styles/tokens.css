@@ -789,3 +789,12 @@ input:focus-visible {
 .lightbox footer span {
   font: 12px var(--font-mono);
 }
+
+.frame-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}
+.frame-tools input{flex:1 1 220px;min-width:0;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);padding:12px 16px;color:var(--text);font:inherit}
+.frame-tools span{font:12px var(--font-mono);color:var(--text-faint)}
+.btn.review-frame,.btn.more-frames{display:flex;margin:12px auto;border:1px solid var(--border-strong);color:var(--text)}
+.btn.review-frame[aria-pressed=true]{border-color:var(--selected);color:var(--selected)}
+.lightbox > img{touch-action:pan-y pinch-zoom}
+.lightbox:has(.review-frame) > img{height:min(53dvh,580px)}
+.lightbox .round{flex-shrink:0}
