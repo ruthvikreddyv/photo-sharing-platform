@@ -62,7 +62,7 @@ function PrintStack() {
           event.preventDefault();
           move(event.key === "ArrowLeft" ? -1 : 1);
         }
-      }>
+      }}>
       <div
         className="stage" tabIndex={0} role="group" aria-label="Photo carousel. Use the left and right arrow keys to browse."
         onPointerMove={tilt}
