@@ -55,24 +55,36 @@ function PrintStack() {
     );
   }
   return (
-    <section className="showcase" aria-label="Landscape print preview">
+    <section className="showcase" aria-label="Landscape print preview"
+      data-scene={prints[active].file}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      }>
       <div
-        className="stage"
+        className="stage" tabIndex={0} role="group" aria-label="Photo carousel. Use the left and right arrow keys to browse."
         onPointerMove={tilt}
         onPointerLeave={() => {
           stage.current?.style.removeProperty("--rx");
           stage.current?.style.removeProperty("--ry");
         }}
         onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
           start.current = e.clientX;
+          e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerUp={(e) => {
-          if (
-            start.current !== null &&
-            Math.abs(e.clientX - start.current) > 45
-          )
-            move(e.clientX < start.current ? 1 : -1);
+          if (!e.isPrimary || start.current === null) return;
+          const delta = e.clientX - start.current;
           start.current = null;
+          if (Math.abs(delta) > 40) {
+            move(delta < 0 ? 1 : -1);
+          } else if (Math.abs(delta) < 8) {
+            const frame = document.elementFromPoint(e.clientX, e.clientY)?.closest("figure");
+            if (frame && e.currentTarget.contains(frame)) move(frame.classList.contains("depth-2") ? -1 : 1);
+          }
         }}
         onPointerCancel={() => {
           start.current = null;
@@ -104,7 +116,7 @@ function PrintStack() {
       </div>
       <div className="transport">
         <span className="counter" aria-live="polite">
-          0{active + 1} <b>/</b> 03
+          <span className="frame-title">{prints[active].name}</span> 0{active + 1} <b>/</b> 03
         </span>
         <div className="dots">
           {prints.map((p, i) => (
