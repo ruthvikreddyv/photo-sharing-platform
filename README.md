@@ -6,8 +6,6 @@ photography/event team collaboratively uploads photos, a Lead/Admin curates
 and publishes a PIN-protected gallery, and a customer views it with just a
 link and a PIN — no account needed.
 
-[Open Contact Sheet on Vercel](https://photo-sharing-platform-five.vercel.app)
-
 ## 1. Project overview
 - **Backend:** Node.js, Express, TypeScript, Prisma ORM, JWT auth.
 - **Frontend:** React (Vite, TypeScript), React Router, plain CSS (no UI
