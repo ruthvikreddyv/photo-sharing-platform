@@ -12,7 +12,7 @@ import { GalleryAccess } from "./pages/GalleryAccess";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter><div className="rv-bar"><span>Ruthvik Reddy</span><a href="https://ruthvik-portfolio-gules.vercel.app/#projects" target="_blank" rel="noopener noreferrer">Portfolio <span aria-hidden="true">↗</span></a></div>
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />

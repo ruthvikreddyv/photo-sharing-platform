@@ -32,6 +32,7 @@ const prints = [
 ];
 
 function PrintStack() {
+  const [reveal,develop]=useState(65);
   const [active, setActive] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const start = useRef<number | null>(null);
@@ -99,11 +100,11 @@ function PrintStack() {
               }
               aria-hidden={i !== active}
             >
-              <div className="print-image">
+              <div className="print-image" style={{position:"relative"}}><img aria-hidden="true" alt="" draggable="false" src={"/frames/"+p.file+".webp"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",filter:"grayscale(1)"}}/>
                 <img
                   draggable="false"
                   src={"/frames/" + p.file + ".webp"}
-                  alt={p.alt}
+                  alt={p.alt} style={{position:"relative",clipPath:"inset(0 "+(100-reveal)+"% 0 0)"}}
                 />
               </div>
               <figcaption>
@@ -144,6 +145,7 @@ function PrintStack() {
           <ChevronRight size={15} />
         </button>
       </div>
+      <label className="darkroom">Mono<input type="range" aria-label="Reveal color" value={reveal} onKeyDown={e=>e.stopPropagation()} onChange={e=>develop(Number(e.target.value))}/>Color</label>
     </section>
   );
 }
@@ -186,13 +188,12 @@ export function Home() {
               <span className="live-dot" /> EVENT PHOTOGRAPHY
             </div>
             <h1>
-              Every frame,
+              Your event,
               <br />
-              <em>in focus.</em>
+              <em>frame by frame.</em>
             </h1>
             <p>
-              One workspace to collect event photos, curate your favorites, and
-              share a private gallery.
+              Collect the photos, pick your favourites and share a private gallery. Move the slider to reveal the colour in each print.
             </p>
             <div className="hero-actions">
               <a
