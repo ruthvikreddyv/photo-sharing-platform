@@ -49,9 +49,14 @@ export function AdminDashboard() {
       <Navbar />
       <div className="shell" style={{ paddingTop: 40, paddingBottom: 80 }}>
         <h1>Your events</h1>
+        {!loading && <dl className="contact-stats">
+        <div><dt>Events</dt><dd>{events.length}</dd></div>
+        <div><dt>Photos</dt><dd>{events.reduce((n,e)=>n+e._count.photos,0)}</dd></div>
+        <div><dt>Galleries</dt><dd>{events.filter(e=>e.gallery).length}</dd></div>
+        </dl>}
         <p>Create an event, bring your team on, then review and publish a gallery once photos are in.</p>
 
-        <form onSubmit={onCreate} style={{ display: "flex", gap: 10, alignItems: "flex-end", maxWidth: 480 }}>
+        <form onSubmit={onCreate} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", maxWidth: 480 }}>
           <div className="field" style={{ flex: 1, marginBottom: 0 }}>
             <label htmlFor="eventName">New event name</label>
             <input

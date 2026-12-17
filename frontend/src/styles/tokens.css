@@ -865,3 +865,23 @@ body::after{background-image:repeating-linear-gradient(104deg,transparent 0 30px
 }
 @media(prefers-reduced-motion:no-preference){:is(.form-card h1,.shell>h1)::before{animation:floatBadge 4.6s ease-in-out infinite alternate}}
 @media(max-width:540px){:is(.form-card h1,.shell>h1)::before{width:35px;height:35px;margin-right:10px}}
+
+@media(prefers-reduced-motion:no-preference){
+ .form-card{position:relative;isolation:isolate;overflow:clip}
+ .form-card::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 70% 40%,#ffffff66,transparent 22%),linear-gradient(120deg,#a52f52,#a52f52cc);animation:inkSweep .73s cubic-bezier(.65,0,.25,1) both}
+ @keyframes inkSweep{0%{clip-path:ellipse(0% 82% at -10% 55%)}42%{clip-path:ellipse(78% 105% at 45% 50%)}100%{clip-path:ellipse(0% 90% at 110% 35%);visibility:hidden}}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ :is(.contact-stats div){animation:panelFlow .54s cubic-bezier(.2,.8,.3,1) backwards;transition:translate .28s,box-shadow .28s}
+ :is(.contact-stats div):nth-child(2){animation-delay:.065s}
+ :is(.contact-stats div):nth-child(3){animation-delay:.13s}
+ :is(.contact-stats div):nth-child(n+4){animation-delay:.2s}
+ :is(.contact-stats div):is(:hover,:focus-visible){translate:0 -3px;box-shadow:0 14px 30px #06163624}
+ @keyframes panelFlow{from{opacity:.2;transform:perspective(770px) rotateX(-12deg) translateY(16px)}}
+}
+
+.contact-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:25px 0}
+.contact-stats div{padding:18px;border-radius:16px;background:linear-gradient(135deg,#341824,#16141c);border:1px solid #ffd2cb44;color:#fff1de}
+.contact-stats dd{font:600 38px/1.3 system-ui;margin:0;color:#ffbba0}
+.form-card:focus-within{box-shadow:0 0 65px #fc725329}

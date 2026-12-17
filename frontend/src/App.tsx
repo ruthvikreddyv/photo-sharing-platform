@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Link, BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Home } from "./pages/Home";
@@ -52,7 +52,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-        </Routes>
+        <Route path="*" element={<main className="shell"><h1>Page unavailable</h1><Link to="/">Return to Contact Sheet →</Link></main>} /></Routes>
       </AuthProvider>
     </BrowserRouter>
   );
