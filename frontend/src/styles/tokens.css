@@ -823,3 +823,45 @@ input:focus-visible {
 .lightbox > img{touch-action:pan-y pinch-zoom}
 .lightbox:has(.review-frame) > img{height:min(53dvh,580px)}
 .lightbox .round{flex-shrink:0}
+
+
+/* Depth is confined to decorative layers so controls retain their hit areas. */
+body{isolation:isolate}
+body::before,body::after{content:"";pointer-events:none;position:fixed;z-index:-1;inset:0}
+body::before{background:radial-gradient(ellipse at 8% 16%,#38223d,transparent 49%),radial-gradient(ellipse at 94% 75%,#142d32,transparent 48%),#110f19}
+body::after{background-image:repeating-linear-gradient(104deg,transparent 0 30px,#dbabff14 31px 32px);background-size:115% 120%;mask-image:linear-gradient(105deg,#000,transparent 50%,#000)}
+:is(.form-card,.photo-tile,.lightbox,.entry){box-shadow:inset 0 1px #ffffff22,0 3px 0 #dbabff20,0 15px 35px -21px #00132977}
+@media(prefers-reduced-motion:no-preference){
+ body::before{background-size:113% 116%;animation:ambientDrift 18s ease-in-out infinite alternate}
+ body::after{animation:latticeDrift 28s ease-in-out infinite alternate}
+ @keyframes ambientDrift{to{background-position:100% 92%}}
+ @keyframes latticeDrift{to{background-position:64px 32px}}
+ @keyframes settleIn{from{opacity:.45;translate:0 10px}}
+ @keyframes floatBadge{to{transform:perspective(430px) translateY(-5px) rotateX(8deg) rotateY(21deg) rotateZ(5deg)}}
+ @media(hover:hover){:is(.form-card,.photo-tile,.lightbox,.entry):hover{box-shadow:inset 0 1px #ffffff38,0 4px 0 #dbabff44,0 18px 44px -20px #00132966}}
+}
+@media print{body::before,body::after{display:none}}
+
+.studio{background:radial-gradient(ellipse at 72% 29%,#31263a77,transparent 48%)}
+.form-card,.lightbox{border:1px solid #ecceff40;box-shadow:0 5px #453249,0 28px 78px #06040888}
+.form-card{background:linear-gradient(145deg,#31263a,#16141d 75%)}
+.photo-tile{padding:4px;background:linear-gradient(145deg,#fcf1df88,#38323a)}
+.photo-tile img{border-radius:8px}
+.photo-tile.selected{outline:3px solid var(--selected);outline-offset:2px}
+.lightbox::backdrop{background:radial-gradient(ellipse,#36203bc9,#080611fa 74%)}
+@media(prefers-reduced-motion:no-preference){
+ .form-card,.shell>h1,.lightbox[open],.photo-grid{animation:settleIn .44s ease-out}
+ .photo-tile,.entry{transition:transform .3s,box-shadow .3s}
+ @media(hover:hover){.photo-tile:hover,.entry:hover{transform:perspective(700px) rotateX(3deg) rotateY(-3deg) translateY(-3px)}}
+ .lightbox[open]>img{animation:focusPrint .35s ease-out}
+ @keyframes focusPrint{from{opacity:.4;scale:.96}}
+}
+:is(.form-card h1,.shell>h1)::before{
+ content:"";display:inline-block;vertical-align:middle;flex:none;
+ width:42px;height:42px;margin:5px 16px 10px 3px;border-radius:26%;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M7%2020H19L24%2013H40L45%2020H57V51H7Z%20M44%2035A12%2012%200%201%201%2020%2035A12%2012%200%201%201%2044%2035%20M48%2026H51%22%20stroke%3D%22%234e2530%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%3C%2Fsvg%3E") center/86% no-repeat,linear-gradient(145deg,#ffffffa8,transparent 58%,#0001),#ffcd94;
+ box-shadow:inset 1px 2px 1px #fffb,0 3px #ffcd94,0 6px #4e253088,0 10px 14px #07182926;
+ transform:perspective(430px) rotateY(-20deg) rotateZ(-9deg);pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){:is(.form-card h1,.shell>h1)::before{animation:floatBadge 4.6s ease-in-out infinite alternate}}
+@media(max-width:540px){:is(.form-card h1,.shell>h1)::before{width:35px;height:35px;margin-right:10px}}
