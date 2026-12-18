@@ -27,7 +27,7 @@ export function Login() {
   }
 
   return (
-    <div className="form-card"><Brand/>
+    <div className="form-card"><p className="mono" style={{letterSpacing:".13em",fontSize:11,marginBottom:12}}>TEAM ACCESS</p><Brand/>
       <h1>Sign in</h1>
       <p>Leads and team members sign in here to manage events and photos.</p>
       {error && <div className="banner banner-error">{error}</div>}

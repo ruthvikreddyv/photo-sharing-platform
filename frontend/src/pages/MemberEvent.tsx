@@ -8,6 +8,7 @@ export function MemberEvent() {
   const { eventId } = useParams<{ eventId: string }>();
   const [eventName, setEventName] = useState("");
   const [photos, setPhotos] = useState<GridPhoto[]>([]);
+  const [reverse,setReverse]=useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,7 +87,7 @@ export function MemberEvent() {
             <hr className="hairline" />
 
             <h2>Your uploads ({photos.length})</h2>
-            <PhotoGrid photos={photos} emptyLabel="You haven't uploaded any photos to this event yet." />
+            <button className="cs-filter" aria-pressed={reverse} onClick={()=>setReverse(!reverse)}>Reverse order</button><PhotoGrid photos={reverse?[...photos].reverse():photos} emptyLabel="You haven't uploaded any photos to this event yet." />
           </>
         )}
       </div>

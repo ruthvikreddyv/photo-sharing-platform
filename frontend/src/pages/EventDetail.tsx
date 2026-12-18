@@ -29,6 +29,7 @@ export function EventDetail() {
   const [publishResult, setPublishResult] = useState<{ slug: string; pin: string } | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [onlyPicked,setOnlyPicked]=useState(false);
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -151,7 +152,7 @@ export function EventDetail() {
                 </span>
               </div>
               <p>Click a frame to mark it for the published gallery.</p>
-              <PhotoGrid photos={photos} onToggle={toggleSelection} emptyLabel="No photos uploaded yet." />
+              <button className="cs-filter" aria-pressed={onlyPicked} onClick={()=>setOnlyPicked(!onlyPicked)}>Selected only · {selectedCount}</button><PhotoGrid photos={onlyPicked?photos.filter(p=>p.selected):photos} onToggle={toggleSelection} emptyLabel={onlyPicked?"No selections yet. Show all photos to choose some.":"No photos uploaded yet."} />
             </section>
 
             <hr className="hairline" />

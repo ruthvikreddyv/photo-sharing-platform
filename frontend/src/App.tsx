@@ -12,7 +12,15 @@ import { GalleryAccess } from "./pages/GalleryAccess";
 
 export default function App() {
   return (
-    <BrowserRouter><style>{`a.rr-orbit {
+    <BrowserRouter><style>{`.cs-search{width:min(100%,460px);padding:14px 18px;color:inherit;border:1px solid #ab937b88;background:transparent;border-radius:30px;margin:10px 0}
+.cs-filter{border:1px solid #b9936d;background:transparent;color:inherit;padding:10px 16px;border-radius:24px;cursor:pointer;margin-bottom:14px}
+.cs-filter[aria-pressed=true]{color:#1c1714;background:#ffc889}
+.form-card,.shell .field input{box-shadow:0 20px 55px #29160b12}
+.form-card:before{content:"";display:block;height:9px;margin-bottom:24px;background:repeating-linear-gradient(90deg,#b98b54 0 11px,transparent 11px 18px);opacity:.7}
+.form-card input:focus,.cs-search:focus{outline:2px solid #b98b54;outline-offset:4px}
+.shell h1{letter-spacing:-.04em}.shell .hairline{opacity:.72}
+@media(prefers-reduced-motion:no-preference){.shell,.form-card,.showcase{animation:csDevelop .44s ease-out}@keyframes csDevelop{from{opacity:.5;translate:0 10px;filter:sepia(.6)}}.shell img,.btn,.form-card input{transition:box-shadow .24s,filter .24s}.shell img:hover{filter:contrast(1.06);box-shadow:0 9px 35px #25120724}}
+a.rr-orbit {
   position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(20px + env(safe-area-inset-bottom)); z-index:99;
   display:grid; place-items:center; width:46px; height:46px; box-sizing:border-box; padding:0; margin:0;
   background:linear-gradient(145deg,#27334a,#09101c); color:white; border:1px solid #ffffffb0; border-radius:50%;

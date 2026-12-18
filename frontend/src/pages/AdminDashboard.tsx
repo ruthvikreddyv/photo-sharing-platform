@@ -12,10 +12,12 @@ interface EventSummary {
 }
 
 export function AdminDashboard() {
+  const [term,setTerm]=useState("");
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const matches=events.filter(ev=>ev.name.toLowerCase().includes(term.trim().toLowerCase()));
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -48,7 +50,7 @@ export function AdminDashboard() {
     <div>
       <Navbar />
       <div className="shell" style={{ paddingTop: 40, paddingBottom: 80 }}>
-        <h1>Your events</h1>
+        <h1>Your events</h1><input type="search" className="cs-search" value={term} onChange={e=>setTerm(e.target.value)} aria-label="Find an event" placeholder="Find an event by name…"/>{term&&<p role="status">{matches.length} matching events</p>}
         {!loading && <dl className="contact-stats">
         <div><dt>Events</dt><dd>{events.length}</dd></div>
         <div><dt>Photos</dt><dd>{events.reduce((n,e)=>n+e._count.photos,0)}</dd></div>
@@ -85,7 +87,7 @@ export function AdminDashboard() {
           <p>No events yet — create your first one above.</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-            {events.map((ev) => (
+            {matches.map((ev) => (
               <Link
                 key={ev.id}
                 to={`/admin/events/${ev.id}`}

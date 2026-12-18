@@ -37,7 +37,7 @@ export function GalleryAccess() {
 
   if (notFound) {
     return (
-      <div className="form-card"><Brand/>
+      <div className="form-card"><p className="mono" style={{letterSpacing:".13em",fontSize:11,marginBottom:12}}>PRIVATE GALLERY</p><Brand/>
         <h1>Gallery not found</h1>
         <p>This link may be mistyped or the gallery may no longer be available. Check the link you were sent.</p>
       </div>

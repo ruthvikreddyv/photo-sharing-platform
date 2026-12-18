@@ -29,7 +29,7 @@ export function Register() {
   }
 
   return (
-    <div className="form-card"><Brand/>
+    <div className="form-card"><p className="mono" style={{letterSpacing:".13em",fontSize:11,marginBottom:12}}>NEW WORKSPACE</p><Brand/>
       <h1>Create an account</h1>
       <p>Choose Lead if you'll be organizing events, or Team if you'll be uploading photos.</p>
       {error && <div className="banner banner-error">{error}</div>}

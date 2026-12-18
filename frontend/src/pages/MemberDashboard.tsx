@@ -10,7 +10,9 @@ interface EventSummary {
 }
 
 export function MemberDashboard() {
+  const [term,setTerm]=useState("");
   const [events, setEvents] = useState<EventSummary[]>([]);
+  const matches=events.filter(ev=>ev.name.toLowerCase().includes(term.trim().toLowerCase()));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function MemberDashboard() {
     <div>
       <Navbar />
       <div className="shell" style={{ paddingTop: 40, paddingBottom: 80 }}>
-        <h1>Your assigned events</h1>
+        <h1>Your assigned events</h1><input type="search" className="cs-search" value={term} onChange={e=>setTerm(e.target.value)} aria-label="Find an event" placeholder="Find an event by name…"/>{term&&<p role="status">{matches.length} matching events</p>}
         <p>Upload photos to any event your Lead has added you to.</p>
         <hr className="hairline" />
         {loading ? (
@@ -33,7 +35,7 @@ export function MemberDashboard() {
           <p>No events assigned to you yet. Ask your Lead to add your email to an event.</p>
         ) : (
           <div>
-            {events.map((ev) => (
+            {matches.map((ev) => (
               <Link
                 key={ev.id}
                 to={`/member/events/${ev.id}`}
