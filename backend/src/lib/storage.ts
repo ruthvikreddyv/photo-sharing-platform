@@ -3,6 +3,8 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import fs from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
+import { signPhotoAccess } from "./auth";
+import { imageExtensions } from "./images";
 
 export interface StoredFile {
   key: string;
@@ -14,7 +16,7 @@ export interface StorageDriver {
   resolveUrl(key: string): string | Promise<string>;
 }
 
-const UPLOAD_ROOT = path.join(__dirname, "..", "..", "uploads");
+export const UPLOAD_ROOT = path.join(__dirname, "..", "..", "uploads");
 
 class LocalStorageDriver implements StorageDriver {
   constructor() {
@@ -23,20 +25,21 @@ class LocalStorageDriver implements StorageDriver {
     }
   }
 
-  async save(eventId: string, originalName: string, buffer: Buffer): Promise<StoredFile> {
+  async save(eventId: string, _name: string, buffer: Buffer, mimeType: string): Promise<StoredFile> {
     const eventDir = path.join(UPLOAD_ROOT, eventId);
     if (!fs.existsSync(eventDir)) {
       fs.mkdirSync(eventDir, { recursive: true });
     }
-    const ext = path.extname(originalName);
+    const ext = imageExtensions.get(mimeType);
+    if (!ext) throw new Error("Unsupported image format");
     const key = `${eventId}/${nanoid()}${ext}`;
     fs.writeFileSync(path.join(UPLOAD_ROOT, key), buffer);
-    return { key, location: this.resolveUrl(key) };
+    return { key, location: key };
   }
 
   resolveUrl(key: string): string {
-    // Served statically by Express at /files/*
-    return `/files/${key}`;
+    const pathname = key.split("/").map(encodeURIComponent).join("/");
+    return `/files/${pathname}?access=${encodeURIComponent(signPhotoAccess(key))}`;
   }
 }
 

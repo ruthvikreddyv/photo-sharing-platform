@@ -1,3 +1,4 @@
+import { limitRequests } from "../lib/rate-limit";
 import { storage } from "../lib/storage";
 import { Router } from "express";
 import { nanoid } from "nanoid";
@@ -97,7 +98,7 @@ publicGalleryRouter.get("/:slug", async (req, res) => {
 });
 
 // Verifies the PIN and returns the published photos only on success
-publicGalleryRouter.post("/:slug/access", async (req, res) => {
+publicGalleryRouter.post("/:slug/access", limitRequests(25), async (req, res) => {
   const gallery = await prisma.gallery.findUnique({
     where: { slug: req.params.slug },
     include: { event: { select: { name: true } }, photos: { include: { photo: true } } },

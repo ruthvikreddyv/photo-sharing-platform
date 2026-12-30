@@ -1,11 +1,12 @@
 import { Router } from "express";
+import { limitRequests } from "../lib/rate-limit";
 import { prisma } from "../lib/prisma";
 import { hashValue, compareValue, signToken } from "../lib/auth";
 import { registerSchema, loginSchema } from "../validation/schemas";
 
 export const authRouter = Router();
 
-authRouter.post("/register", async (req, res) => {
+authRouter.post("/register", limitRequests(15), async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
@@ -29,7 +30,7 @@ authRouter.post("/register", async (req, res) => {
   });
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", limitRequests(20), async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });

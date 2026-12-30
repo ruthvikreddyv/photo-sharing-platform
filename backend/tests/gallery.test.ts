@@ -2,10 +2,16 @@ import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import { app, uniqueEmail } from "./setup";
 
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nT0AAAAASUVORK5CYII=",
+  "base64",
+);
+
 describe("Gallery publishing and PIN-protected access", () => {
   let adminToken: string;
   let eventId: string;
   let photoIds: string[];
+  let privateUrl: string;
   let slug: string;
   let pin: string;
 
@@ -25,10 +31,12 @@ describe("Gallery publishing and PIN-protected access", () => {
     const uploadRes = await request(app)
       .post(`/api/events/${eventId}/photos`)
       .set("Authorization", `Bearer ${adminToken}`)
-      .attach("photos", Buffer.from("fake-image-bytes"), "photo1.jpg")
-      .attach("photos", Buffer.from("fake-image-bytes-2"), "photo2.jpg");
+      .attach("photos", png, "photo1.png")
+      .attach("photos", png, "photo2.png");
 
+    expect(uploadRes.status).toBe(201);
     photoIds = uploadRes.body.photos.map((p: { id: string }) => p.id);
+    privateUrl = uploadRes.body.photos[1].storageLocation;
   });
 
   it("rejects an upload with no files", async () => {
@@ -36,6 +44,22 @@ describe("Gallery publishing and PIN-protected access", () => {
       .post(`/api/events/${eventId}/photos`)
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(400);
+  });
+
+  it("rejects content whose bytes don't match the declared image type", async () => {
+    const res = await request(app)
+      .post(`/api/events/${eventId}/photos`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .attach("photos", Buffer.from("plain text"), "example.png");
+    expect(res.status).toBe(400);
+  });
+
+  it("requires a valid access token for local image URLs", async () => {
+    const path = privateUrl.split("?")[0];
+    expect((await request(app).get(path)).status).toBe(404);
+    const authorized = await request(app).get(privateUrl);
+    expect(authorized.status).toBe(200);
+    expect(authorized.headers["cache-control"]).toBe("private, no-store");
   });
 
   it("publishes a gallery and returns a link slug + PIN", async () => {

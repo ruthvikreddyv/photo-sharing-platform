@@ -1,37 +1,52 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { prisma } from "../lib/prisma";
 import { authenticate, requireRole } from "../middleware/auth";
 import { assertEventAccess } from "../lib/access";
 import { storage } from "../lib/storage";
+import { imageExtensions, matchesImageType } from "../lib/images";
 
 export const photosRouter = Router();
 photosRouter.use(authenticate);
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15MB per photo
+  limits: { fileSize: 4 * 1024 * 1024, files: 10, fields: 0, parts: 11 },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
+    if (!imageExtensions.has(file.mimetype)) {
       return cb(new Error("Only image files are allowed"));
     }
     cb(null, true);
   },
 });
 
-// Upload one or more photos to an event (Admin or an assigned Team Member)
+// Authorize the event before buffering any uploaded files.
+const authorizeUpload: RequestHandler = async (req, res, next) => {
+  const { allowed, event } = await assertEventAccess(req.params.eventId, req.user!.userId, req.user!.role);
+  if (!event) {
+    res.status(404).json({ error: "Event not found" });
+    return;
+  }
+  if (!allowed) {
+    res.status(403).json({ error: "You do not have access to this event" });
+    return;
+  }
+  next();
+};
+
 photosRouter.post(
   "/events/:eventId/photos",
-  upload.array("photos", 30),
+  authorizeUpload,
+  upload.array("photos", 10),
   async (req, res) => {
     const { eventId } = req.params;
-    const { allowed, event } = await assertEventAccess(eventId, req.user!.userId, req.user!.role);
-    if (!event) return res.status(404).json({ error: "Event not found" });
-    if (!allowed) return res.status(403).json({ error: "You do not have access to this event" });
-
     const files = req.files as Express.Multer.File[] | undefined;
     if (!files || files.length === 0) {
       return res.status(400).json({ error: "No photo files were provided" });
+    }
+
+    if (files.some((file) => !matchesImageType(file.buffer, file.mimetype))) {
+      return res.status(400).json({ error: "Uploaded content does not match the image type" });
     }
 
     try {
@@ -51,7 +66,10 @@ photosRouter.post(
           });
         })
       );
-      res.status(201).json({ photos: created });
+      const photos = await Promise.all(created.map(async photo => ({
+        ...photo, storageLocation: await storage.resolveUrl(photo.storageKey),
+      })));
+      res.status(201).json({ photos });
     } catch (err) {
       res.status(500).json({ error: "Photo upload failed. Please try again." });
     }

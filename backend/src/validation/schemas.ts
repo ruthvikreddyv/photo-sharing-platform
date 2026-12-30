@@ -3,13 +3,13 @@ import { z } from "zod";
 export const registerSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
-  password: z.string().min(8).max(72),
+  password: z.string().min(8).max(72).refine(password => Buffer.byteLength(password, "utf8") <= 72, "Password exceeds 72 bytes"),
   role: z.enum(["ADMIN", "MEMBER"]),
 });
 
 export const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(256),
 });
 
 export const createEventSchema = z.object({
@@ -25,5 +25,5 @@ export const publishGallerySchema = z.object({
 });
 
 export const verifyPinSchema = z.object({
-  pin: z.string().length(6),
+  pin: z.string().regex(/^\d{6}$/),
 });
