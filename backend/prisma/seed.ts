@@ -1,10 +1,23 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { storage } from "../src/lib/storage";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL ||
+    !process.env.DATABASE_URL?.startsWith("file:") ||
+    process.env.PHOTO_STORAGE_URL ||
+    (process.env.STORAGE_DRIVER && process.env.STORAGE_DRIVER !== "local")
+  ) {
+    throw new Error("Demo seeding requires a local SQLite database and local photo storage.");
+  }
+
   console.log("Seeding demo data...");
 
   const passwordHash = await bcrypt.hash("Passw0rd!", 10);
@@ -33,21 +46,34 @@ async function main() {
     create: { eventId: event.id, userId: member.id },
   });
 
-  // A handful of placeholder photo records (no real binaries needed for the demo)
-  const photoData = Array.from({ length: 6 }).map((_, i) => ({
-    id: `demo-photo-${i + 1}`,
-    eventId: event.id,
-    uploadedById: member.id,
-    filename: `wedding-${i + 1}.jpg`,
-    storageKey: `${event.id}/demo-${i + 1}.jpg`,
-    storageLocation: `https://picsum.photos/seed/wedding${i + 1}/800/600`,
-    mimeType: "image/jpeg",
-    fileSize: 245_000,
-    selected: i < 4,
-  }));
+  // Use bundled scenery images so the demo exercises the same signed file URLs as uploads.
+  const fixtures = ["alpine", "dunes", "forest", "dunes", "forest", "alpine"];
+  const selectedPhotoIds: string[] = [];
+  for (const [index, fixture] of fixtures.entries()) {
+    const number = index + 1;
+    const id = `demo-photo-${number}`;
+    const selected = index < 4;
+    if (selected) selectedPhotoIds.push(id);
+    const previous = await prisma.photo.findUnique({ where: { id } });
+    const legacyKey = `${event.id}/demo-${number}.jpg`;
+    if (previous && previous.storageKey !== legacyKey) continue;
 
-  for (const p of photoData) {
-    await prisma.photo.upsert({ where: { id: p.id }, update: {}, create: p });
+    const content = await readFile(path.resolve(__dirname, "../../frontend/public/frames", fixture + ".webp"));
+    const filename = `wedding-${number}.webp`;
+    const mimeType = "image/webp";
+    const stored = await storage.save(event.id, filename, content, mimeType);
+    const photo = {
+      filename,
+      storageKey: stored.key,
+      storageLocation: stored.location,
+      mimeType,
+      fileSize: content.byteLength,
+    };
+    await prisma.photo.upsert({
+      where: { id },
+      update: photo,
+      create: { id, eventId: event.id, uploadedById: member.id, selected, ...photo },
+    });
   }
 
   const pin = "482917";
@@ -59,11 +85,11 @@ async function main() {
     create: { eventId: event.id, slug: "abc123", pinHash },
   });
 
-  for (const p of photoData.filter((p) => p.selected)) {
+  for (const photoId of selectedPhotoIds) {
     await prisma.galleryPhoto.upsert({
-      where: { galleryId_photoId: { galleryId: gallery.id, photoId: p.id } },
+      where: { galleryId_photoId: { galleryId: gallery.id, photoId } },
       update: {},
-      create: { galleryId: gallery.id, photoId: p.id },
+      create: { galleryId: gallery.id, photoId },
     });
   }
 

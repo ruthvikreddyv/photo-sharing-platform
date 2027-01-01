@@ -27,7 +27,7 @@ npm ci
 npm run dev
 ~~~
 
-Open [localhost:5173](http://localhost:5173). The API runs on port 4000 by default. The seed script prints the credentials for both roles and the published demo gallery PIN. Use seeded accounts only in a local or isolated demo database.
+Open [localhost:5173](http://localhost:5173). The API runs on port 4000 by default. The seed script prints the credentials for both roles and the published demo gallery PIN. The seed command requires local SQLite and local photo storage. It creates sample galleries from the bundled scenery images.
 
 | Role | What to try |
 | --- | --- |
