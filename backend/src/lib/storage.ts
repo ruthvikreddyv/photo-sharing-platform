@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import fs from "fs";
 import path from "path";
@@ -14,6 +14,7 @@ export interface StoredFile {
 export interface StorageDriver {
   save(eventId: string, originalName: string, buffer: Buffer, mimeType: string): Promise<StoredFile>;
   resolveUrl(key: string): string | Promise<string>;
+  remove(key: string): Promise<void>;
 }
 
 export const UPLOAD_ROOT = path.join(__dirname, "..", "..", "uploads");
@@ -37,6 +38,10 @@ class LocalStorageDriver implements StorageDriver {
     return { key, location: key };
   }
 
+  async remove(key: string): Promise<void> {
+    await fs.promises.rm(path.join(UPLOAD_ROOT, key), { force: true });
+  }
+
   resolveUrl(key: string): string {
     const pathname = key.split("/").map(encodeURIComponent).join("/");
     return `/files/${pathname}?access=${encodeURIComponent(signPhotoAccess(key))}`;
@@ -56,6 +61,12 @@ class S3StorageDriver implements StorageDriver {
       Bucket: process.env.AWS_S3_BUCKET, Key: key, Body: buffer, ContentType: mimeType,
     }));
     return { key, location: key };
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({
+      Bucket: process.env.AWS_S3_BUCKET, Key: key,
+    }));
   }
 
   resolveUrl(key: string) {
@@ -81,6 +92,10 @@ class SupabaseStorageDriver implements StorageDriver {
     await this.request(key, { method: "PUT", headers: { "Content-Type": mimeType }, body: new Uint8Array(buffer) });
     return { key, location: key };
   }
+  async remove(key: string): Promise<void> {
+    await this.request(key, { method: "DELETE" });
+  }
+
   async resolveUrl(key: string): Promise<string> {
     const response = await this.request(key);
     return (await response.json() as { url: string }).url;

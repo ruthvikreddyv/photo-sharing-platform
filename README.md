@@ -65,7 +65,7 @@ See the [backend example](backend/.env.example) and [frontend example](frontend/
 
 Set `backend` as the Vercel project root, allow access to files outside it, and use Node.js 22. The [build script](backend/scripts/build-vercel.sh) builds the frontend and serves it alongside Express. Set `DATABASE_URL` for a dedicated PostgreSQL database and configure a strong server-side `JWT_SECRET`.
 
-For S3-compatible storage, set `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Set `S3_ENDPOINT` for a compatible provider that requires a custom endpoint. The hosted Supabase option uses the [photo-storage Edge Function](supabase/functions/photo-storage/index.ts), a private `event-photos` bucket, and server-side `PHOTO_STORAGE_URL` and `PHOTO_STORAGE_TOKEN`. The hosted uploader accepts up to 4 MiB per photo.
+For S3-compatible storage, set `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Set `S3_ENDPOINT` for a compatible provider that requires a custom endpoint. The hosted Supabase option uses the [photo-storage Edge Function](supabase/functions/photo-storage/index.ts), a private `event-photos` bucket, and server-side `PHOTO_STORAGE_URL` and `PHOTO_STORAGE_TOKEN`. The hosted uploader accepts up to 4 MiB per photo. Set the same server-only `PHOTO_STORAGE_TOKEN` of at least 32 characters in the API environment and in the Supabase Edge Function secrets. Deploy the current Edge Function with the API so failed batches can delete staged files. An S3-compatible deployment needs `s3:DeleteObject` on its photo bucket for the same cleanup.
 
 For a new empty production schema, generate a PostgreSQL variant of the checked-in schema and apply it from `backend/` with the intended database URL.
 

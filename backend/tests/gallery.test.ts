@@ -1,5 +1,9 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import request from "supertest";
+import fs from "node:fs";
+import path from "node:path";
+import { prisma } from "../src/lib/prisma";
+import { storage, UPLOAD_ROOT } from "../src/lib/storage";
 import { app, uniqueEmail } from "./setup";
 
 const png = Buffer.from(
@@ -75,7 +79,7 @@ describe("Gallery publishing and PIN-protected access", () => {
   });
 
   it("rejects the wrong PIN", async () => {
-    const res = await request(app).post(`/api/public/gallery/${slug}/access`).send({ pin: "000000" });
+    const res = await request(app).post(`/api/public/gallery/${slug}/access`).send({ pin: pin === "000000" ? "000001" : "000000" });
     expect(res.status).toBe(401);
   });
 
@@ -98,4 +102,42 @@ describe("Gallery publishing and PIN-protected access", () => {
     const returnedIds = res.body.photos.map((p: { id: string }) => p.id);
     expect(returnedIds).not.toContain(photoIds[1]); // the photo that was left out of publishing
   });
+  it("rolls back selected flags if gallery membership cannot be written", async () => {
+    await prisma.$executeRawUnsafe(`
+      CREATE TEMP TRIGGER fail_gallery_insert BEFORE INSERT ON GalleryPhoto
+      BEGIN SELECT RAISE(ABORT, 'test gallery failure'); END
+    `);
+    try {
+      const response = await request(app)
+        .post(`/api/events/${eventId}/gallery`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ photoIds: [photoIds[1]] });
+      expect(response.status).toBe(500);
+    } finally {
+      await prisma.$executeRawUnsafe("DROP TRIGGER fail_gallery_insert");
+    }
+    const selected = await prisma.photo.findMany({ where: { eventId, selected: true } });
+    expect(selected.map(({ id }) => id)).toEqual([photoIds[0]]);
+    const access = await request(app).post(`/api/public/gallery/${slug}/access`).send({ pin });
+    expect(access.status).toBe(200);
+    expect(access.body.photos.map(({ id }: { id: string }) => id)).toEqual([photoIds[0]]);
+  });
+
+  it("cleans up the whole batch if one uploaded photo cannot receive a URL", async () => {
+    const before = fs.readdirSync(path.join(UPLOAD_ROOT, eventId)).sort();
+    const sign = vi.spyOn(storage, "resolveUrl").mockRejectedValueOnce(new Error("test signing failure"));
+    try {
+      const response = await request(app)
+        .post(`/api/events/${eventId}/photos`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .attach("photos", png, "failed.png")
+        .attach("photos", png, "sibling.png");
+      expect(response.status).toBe(500);
+    } finally {
+      sign.mockRestore();
+    }
+    expect(await prisma.photo.count({ where: { eventId } })).toBe(2);
+    expect(fs.readdirSync(path.join(UPLOAD_ROOT, eventId)).sort()).toEqual(before);
+  });
+
 });

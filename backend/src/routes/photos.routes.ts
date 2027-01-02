@@ -3,7 +3,7 @@ import multer from "multer";
 import { prisma } from "../lib/prisma";
 import { authenticate, requireRole } from "../middleware/auth";
 import { assertEventAccess } from "../lib/access";
-import { storage } from "../lib/storage";
+import { storage, type StoredFile } from "../lib/storage";
 import { imageExtensions, matchesImageType } from "../lib/images";
 
 export const photosRouter = Router();
@@ -49,30 +49,53 @@ photosRouter.post(
       return res.status(400).json({ error: "Uploaded content does not match the image type" });
     }
 
+    const saved: StoredFile[] = [];
+    let photos;
     try {
-      const created = await Promise.all(
-        files.map(async (file) => {
-          const stored = await storage.save(eventId, file.originalname, file.buffer, file.mimetype);
-          return prisma.photo.create({
-            data: {
-              eventId,
-              uploadedById: req.user!.userId,
-              filename: file.originalname,
-              storageKey: stored.key,
-              storageLocation: stored.location,
-              mimeType: file.mimetype,
-              fileSize: file.size,
-            },
-          });
+      // Wait for every storage operation to settle before compensating for a failure.
+      const uploads = await Promise.allSettled(files.map(async (file) => {
+        const stored = await storage.save(eventId, file.originalname, file.buffer, file.mimetype);
+        saved.push(stored);
+        const url = await storage.resolveUrl(stored.key);
+        return { file, stored, url };
+      }));
+      const staged = uploads.map((upload) => {
+        if (upload.status === "rejected") throw upload.reason;
+        return upload.value;
+      });
+      const created = await prisma.$transaction(staged.map(({ file, stored }) =>
+        prisma.photo.create({
+          data: {
+            eventId,
+            uploadedById: req.user!.userId,
+            filename: file.originalname,
+            storageKey: stored.key,
+            storageLocation: stored.location,
+            mimeType: file.mimetype,
+            fileSize: file.size,
+          },
         })
-      );
-      const photos = await Promise.all(created.map(async photo => ({
-        ...photo, storageLocation: await storage.resolveUrl(photo.storageKey),
-      })));
-      res.status(201).json({ photos });
-    } catch (err) {
-      res.status(500).json({ error: "Photo upload failed. Please try again." });
+      ));
+      photos = created.map((photo, i) => ({ ...photo, storageLocation: staged[i].url }));
+    } catch {
+      try {
+        // A database reply can be lost after commit. Keep any objects already referenced.
+        const referenced = new Set(saved.length ? (await prisma.photo.findMany({
+          where: { eventId, storageKey: { in: saved.map(({ key }) => key) } },
+          select: { storageKey: true },
+        })).map(({ storageKey }) => storageKey) : []);
+        const cleanup = await Promise.allSettled(saved
+          .filter(({ key }) => !referenced.has(key))
+          .map(({ key }) => storage.remove(key)));
+        if (cleanup.some((item) => item.status === "rejected")) {
+          console.error("Could not clean up all files from a failed photo batch");
+        }
+      } catch {
+        console.error("Could not verify which files to clean up from a failed photo batch");
+      }
+      return res.status(500).json({ error: "Photo upload failed. Please try again." });
     }
+    return res.status(201).json({ photos });
   }
 );
 

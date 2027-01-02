@@ -31,36 +31,30 @@ galleryRouter.post("/events/:eventId/gallery", requireRole("ADMIN"), async (req,
     return res.status(400).json({ error: "One or more photos do not belong to this event" });
   }
 
-  // Mark the chosen photos as selected, and clear anything deselected this round.
-  await prisma.$transaction([
-    prisma.photo.updateMany({ where: { eventId }, data: { selected: false } }),
-    prisma.photo.updateMany({ where: { id: { in: parsed.data.photoIds } }, data: { selected: true } }),
-  ]);
-
   const pin = generatePin();
   const pinHash = await hashValue(pin);
-  const existing = await prisma.gallery.findUnique({ where: { eventId } });
-
-  const gallery = existing
-    ? await prisma.gallery.update({
-        where: { eventId },
-        data: {
-          pinHash,
-          publishedAt: new Date(),
-          photos: {
-            deleteMany: {},
-            create: parsed.data.photoIds.map((photoId) => ({ photoId })),
-          },
-        },
-      })
-    : await prisma.gallery.create({
-        data: {
-          eventId,
-          slug: nanoid(8),
-          pinHash,
-          photos: { create: parsed.data.photoIds.map((photoId) => ({ photoId })) },
-        },
-      });
+  const membership = parsed.data.photoIds.map((photoId) => ({ photoId }));
+  const [, , gallery] = await prisma.$transaction([
+    prisma.photo.updateMany({ where: { eventId }, data: { selected: false } }),
+    prisma.photo.updateMany({
+      where: { eventId, id: { in: parsed.data.photoIds } },
+      data: { selected: true },
+    }),
+    prisma.gallery.upsert({
+      where: { eventId },
+      update: {
+        pinHash,
+        publishedAt: new Date(),
+        photos: { deleteMany: {}, create: membership },
+      },
+      create: {
+        eventId,
+        slug: nanoid(8),
+        pinHash,
+        photos: { create: membership },
+      },
+    }),
+  ]);
 
   res.status(201).json({
     gallery: { slug: gallery.slug, publishedAt: gallery.publishedAt, photoCount: photos.length },
